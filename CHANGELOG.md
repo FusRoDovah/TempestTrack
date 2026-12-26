@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.11.0
+
+**New**
+
+- Backgrounds. The page of a title shows its banner behind everything, and buttons and highlights take their colors from it.
+  “Background of title pages” in the settings, under “Appearance”, switches the colors or all of it off
+- Every title can have its own background: the banner, a character, a picture of yours, or none. Open “More actions”,
+  “Background”, or click a character on the page of the title. Visibility, darkening, blur, position and color can be set
+- One background for the whole app, from the settings or from any title with “Use for the whole app”
+- Backgrounds are part of JSON backups, including your own pictures. Backgrounds of titles are synced between phone and
+  computer when both have this version
+- Tempest themes with a background picture are shown with it
+
+**Fixed**
+
+- The answer to a refused request from another program could get lost on Windows
+
 ## 1.10.0
 
 **New**

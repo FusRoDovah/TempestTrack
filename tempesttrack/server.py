@@ -25,7 +25,7 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
          ".webp": "image/webp", ".gif": "image/gif", ".ttf": "font/ttf"}
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
           "img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-LARGEST = 150_000_000
+LARGEST = 400_000_000  # a backup with many own background pictures
 
 
 def call(api: Any, name: str, values: Any) -> dict[str, Any]:
@@ -52,6 +52,7 @@ class Server:
 
         self.key = key or secrets.token_urlsafe(24)
         self.themes = data_dir()
+        looks = covers.parent / "looks"
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -85,13 +86,15 @@ class Server:
                 safe = path and all(part and not part.startswith(".") and not set(part) & set('\\:%') for part in parts)
                 if parts and parts[0] == "covers":
                     root, rest = covers, parts[1:]
+                elif parts and parts[0] == "looks":
+                    root, rest = looks, parts[1:]
                 elif len(parts) > 2 and parts[0] == "tt" and parts[1] in THEME_FILES:
                     root, rest = outer.themes, parts[1:]
                 else:
                     root, rest = pages, parts
                 file = root.joinpath(*rest) if safe and rest else None
                 if file and file.suffix in TYPES and file.is_file():
-                    self._send(file.read_bytes(), TYPES[file.suffix], keep=root is covers or file.suffix in (".woff2", ".ttf"))
+                    self._send(file.read_bytes(), TYPES[file.suffix], keep=root in (covers, looks) or file.suffix in (".woff2", ".ttf"))
                 else:
                     self._send(b"Not found", "text/plain", 404)
 
@@ -100,6 +103,8 @@ class Server:
                 length = int(self.headers.get("Content-Length") or 0)
                 if path is None or not path.startswith("api/") or length > LARGEST:
                     self.close_connection = True
+                    if 0 < length <= 65536:
+                        self.rfile.read(length)  # Windows cuts the line before the answer arrives if something is left unread
                     self._send(b"Not found", "text/plain", 404)
                     return
                 body = self.rfile.read(length)

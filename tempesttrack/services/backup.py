@@ -12,6 +12,7 @@ from tempesttrack import APP_NAME, FORMER_NAME, __version__
 from tempesttrack.core.errors import AppError
 from tempesttrack.core.models import Meta, check_kind, check_status, now
 from tempesttrack.services.library import Library
+from tempesttrack.services.looks import Looks
 from tempesttrack.storage.database import Database
 
 FORMAT = 1
@@ -22,15 +23,18 @@ OF_TITLE = ("title_names", "title_genres", "external_ids", "episodes", "relation
 
 
 class Backup:
-    def __init__(self, db: Database, library: Library) -> None:
+    def __init__(self, db: Database, library: Library, looks: Looks | None = None) -> None:
         self._db = db
         self._library = library
+        self._looks = looks
+        self.pictures: dict[str, str] = {}  # own background pictures of the backup that was read last
 
     def export_json(self) -> bytes:
         with self._db.transaction():
             tables = {table: self._db.rows(f"SELECT * FROM {table}") for table in TABLES}
+        pictures = self._looks.give(self._looks.own_files(), for_sync=False) if self._looks else {}
         return json.dumps({"app": APP_NAME, "format": FORMAT, "version": __version__, "exported_at": now(),
-                           "tables": tables}, ensure_ascii=False, indent=1).encode()
+                           "tables": tables, "pictures": pictures}, ensure_ascii=False, indent=1).encode()
 
     def export_csv(self) -> bytes:
         columns = ["kind", "name", "year", "status", "progress", "units", "volumes", "total_volumes", "rating", "repeats",
@@ -86,6 +90,7 @@ class Backup:
                 raise AppError("This backup is damaged: entries") from None
             if cover is not None and not _plain_name(cover):
                 raise AppError("This backup is damaged: pictures")
+        self.pictures = backup.get("pictures") or {}
         return tables
 
     def preview(self, tables: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
@@ -115,6 +120,8 @@ class Backup:
     def restore(self, tables: dict[str, list[dict[str, Any]]], replace: bool) -> int:
         """Replace the library, or add what is missing. A safety copy is made first."""
         self._db.snapshot("before-restore")
+        if self._looks:
+            self._looks.take(self.pictures)
         with self._db.transaction():
             if replace:
                 for table in reversed(TABLES):

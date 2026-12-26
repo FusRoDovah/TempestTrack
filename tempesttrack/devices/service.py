@@ -22,6 +22,7 @@ from tempesttrack.core.models import Meta, fold, now
 from tempesttrack.devices import link, state
 from tempesttrack.devices.merge import merge_list, merge_title
 from tempesttrack.services.library import Library
+from tempesttrack.services.looks import Looks
 from tempesttrack.services.settings import Settings
 from tempesttrack.storage.database import Database
 from tempesttrack.system.secrets import Secrets
@@ -32,8 +33,10 @@ OPEN_FOR = 600
 
 class Devices:
     def __init__(self, db: Database, library: Library, settings: Settings, keys: Secrets, name: str,
-                 changed: Callable[[], None] = lambda: None, port: int = link.PORT, host: str = "") -> None:
+                 changed: Callable[[], None] = lambda: None, port: int = link.PORT, host: str = "",
+                 looks: Looks | None = None) -> None:
         """changed: the library got something from another device."""
+        self._looks = looks
         self._db = db
         self._library = library
         self._settings = settings
@@ -171,8 +174,12 @@ class Devices:
         here = state.index(self._db)
         wanted = [ident for ident in there if ident not in left
                   and (names.get(ident, ident) not in here or _newer(there[ident], here[names.get(ident, ident)]))]
-        line.send({"wanted": wanted})
-        data = state.check_data(self._db, line.receive().get("data"))
+        # Own background pictures. Versions before 1.11 do not say which ones they have, and get none.
+        shown = message.get("pictures") if self._looks else None
+        line.send({"wanted": wanted, "pictures": [name for name in self._looks.missing(theirs["titles"]) if name in shown]
+                   if isinstance(shown, list) else []})
+        reply = line.receive()
+        data = state.check_data(self._db, reply.get("data"))
         lists = self._match_lists(theirs["lists"])
         _rename(theirs, names, lists, left)
         base = self._base(line.name, str(message.get("library")))
@@ -182,13 +189,15 @@ class Devices:
             result, changes = self._merge(theirs, {names.get(ident, ident): one for ident, one in data.items() if ident not in left}, base)
             if self._db.rows("PRAGMA foreign_key_check"):
                 raise AppError("The library has changed in the meantime. Please sync again.")
-        if changes:
+        pictures = self._looks.take(reply.get("pictures")) if self._looks else 0
+        if changes or pictures:
             self._library.changed_elsewhere()
             self._changed()
         known = {names.get(ident, ident): about for ident, about in there.items() if ident not in left}
         news = {ident: state.read_data(self._db, ident) for ident, about in state.index(self._db).items()
                 if ident in result["titles"] and (ident not in known or _newer(about, known[ident]))}
         line.send({"state": result, "data": news, "names": names, "lists": lists, "changes": changes,
+                   "pictures": self._looks.give([name for name in self._looks.own_files() if name not in shown]) if isinstance(shown, list) else {},
                    "left": [there[ident]["name"] for ident in left][:20]})
         kept = line.receive().get("kept") or {}  # it is saved there as well
         for part in ("titles", "lists"):
@@ -310,11 +319,14 @@ class Devices:
     def _guest_sync(self, line: link.Line, row: dict[str, Any]) -> dict[str, Any]:
         with self._db.transaction():
             sent, about = state.read(self._db), state.index(self._db)
-        line.send({"version": link.VERSION, "library": self._note("library"), "state": sent, "index": about})
-        wanted = line.receive().get("wanted")
+        line.send({"version": link.VERSION, "library": self._note("library"), "state": sent, "index": about,
+                   "pictures": self._looks.own_files() if self._looks else []})
+        asked = line.receive()
+        wanted = asked.get("wanted")
         if not isinstance(wanted, list) or not set(wanted) <= set(about):
             raise AppError("The computer sent something that cannot be read")
-        line.send({"data": {ident: state.read_data(self._db, ident) for ident in wanted}})
+        line.send({"data": {ident: state.read_data(self._db, ident) for ident in wanted},
+                   "pictures": self._looks.give(asked.get("pictures")) if self._looks else {}})
         answer = line.receive()
         result, data = state.check_state(self._db, answer.get("state")), state.check_data(self._db, answer.get("data"))
         if not row["synced_at"]:
@@ -331,7 +343,8 @@ class Devices:
                 raise AppError("The library has changed in the meantime. Please sync again.")
             self._db.run("UPDATE devices SET synced_at = ? WHERE id = ?", now(), row["id"])
         line.send({"kept": kept})
-        if changes or names or data:
+        pictures = self._looks.take(answer.get("pictures")) if self._looks else 0
+        if changes or names or data or pictures:
             self._changed()
         return {"name": row["name"], "here": changes, "there": answer.get("changes", 0), "left": answer.get("left", [])}
 

@@ -4,6 +4,7 @@ import { call, fileData } from '../api.js';
 import { attempt, button, confirm, dialog, h, icon, loading, notice, select, toast, toggle } from '../dom.js';
 import { KINDS, SORTS, number, plural, size } from '../format.js';
 import { android, cards, load, setting, store } from '../store.js';
+import { chooseLook } from './backdrop.js';
 import { devicesPanel } from './devices.js';
 import { playerPanel, readingPanel } from './player.js';
 import { videoPanel } from './videos.js';
@@ -111,7 +112,10 @@ export function settings(view) {
       panel('General', null, h('div', { class: 'grid-2' }, pick('Open at the start', 'start_page', pages), pick('Library view', 'view', [['grid', 'Grid'], ['list', 'List']]))),
       panel('Appearance', null, h('div', { class: 'grid-2' }, pick('Theme', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['system', android() ? 'Like the phone' : 'Like Windows'], ['tempest', 'Tempest theme']]), pick('Size of covers', 'card_size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
         now.theme === 'tempest' && tempestPick(),
-        flip(now.theme === 'tempest' ? 'Background art of the theme' : 'Slimes in the background', null, 'ornaments'), flip('Animations', null, 'motion'))),
+        flip(now.theme === 'tempest' ? 'Background art of the theme' : 'Slimes in the background', null, 'ornaments'), flip('Animations', null, 'motion'),
+        pick('Background of title pages', 'title_look', [['colors', 'Banner and its colors'], ['picture', 'Banner'], ['off', 'None']]),
+        h('div', { class: 'row tight' }, h('span', { class: 'grow' }, 'Background of the app', h('span', { class: 'small soft', style: 'display: block' }, 'Every title can also have its own: “More actions”, “Background”')),
+          button(now.app_look ? 'Change…' : 'Choose…', () => chooseLook({ look: now.app_look, done: draw }), { style: 'small', symbol: 'palette' })))),
       panel('Library and Progress', null, h('div', { class: 'grid-2' }, pick('Sort by', 'sort', SORTS), pick('New titles start as', 'add_status', [['planned', 'Planned'], ['current', 'Watching / Reading'], ['completed', 'Completed'], ['paused', 'On Hold']]),
         flip('Complete automatically', 'When the last episode or chapter of a finished title is marked', 'auto_complete'), flip('Fill in dates', 'Started and completed, when they happen', 'auto_dates'))),
       panel('Dashboard', 'Sections and their order are set on the dashboard itself.', h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/dashboard' }, icon('dashboard'), 'Open the dashboard'))),

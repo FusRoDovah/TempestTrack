@@ -72,6 +72,7 @@ button.row { width: 100%; text-align: left; }
 
   dialog, dialog.wide { width: calc(100vw - 20px); max-height: calc(100dvh - 24px); }
   dialog > .head { padding: 14px 12px 8px 16px; } dialog > .inside { padding: 4px 16px 16px; } dialog > .end { padding: 10px 16px 14px; flex-wrap: wrap; }
+  dialog.beside { margin: auto auto 12px; max-height: 58dvh; }
   dialog > .inside { overscroll-behavior: contain; }
   .pair-code { font-size: 22px; padding: 12px 4px; }
   #toast { left: 12px; right: 12px; bottom: 72px; max-width: none; } #toast > span:not(.icon) { flex: 1; min-width: 0; }

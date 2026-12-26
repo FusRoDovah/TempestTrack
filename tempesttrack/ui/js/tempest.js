@@ -2,6 +2,7 @@
 // Used only when "Tempest theme" is chosen; Track works the same without TempestHome.
 
 import { call } from './api.js';
+import { drawLook } from './look.js';
 import { screen } from './phone.js';
 
 let active = false;
@@ -22,7 +23,7 @@ export async function tempestLook(on, showArt) {
   try {
     const current = await call('theme_current');
     if (!active) return; // switched off while loading
-    const result = window.TempestTheme.apply(current.theme, { motifSvg: art ? current.motif : null, motifHost: host });
+    const result = window.TempestTheme.apply(current.theme, { motifSvg: art ? current.motif : null, motifHost: host, backdropSrc: current.backdrop });
     if (result.problems.length) console.warn('Theme problems', result.problems);
     host.hidden = !art;
   } catch (problem) {
@@ -31,4 +32,4 @@ export async function tempestLook(on, showArt) {
 }
 
 // Python calls this when the shared theme settings changed, in Track or in any other Tempest app.
-window.tempestThemeChanged = () => { if (active) tempestLook(true, art).then(screen); };
+window.tempestThemeChanged = () => { if (active) tempestLook(true, art).then(screen).then(drawLook); };

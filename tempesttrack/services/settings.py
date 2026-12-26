@@ -18,6 +18,8 @@ DEFAULTS: dict[str, Any] = {
     "theme": "dark",
     "ornaments": True,
     "motion": True,
+    "title_look": "colors",         # what the page of a title gets from its banner, see looks.py
+    "app_look": None,               # the background of the whole app
     "card_size": "normal",
     "view": "grid",
     "sort": "progress",
@@ -43,6 +45,7 @@ CHOICES: dict[str, tuple[Any, ...]] = {
     "start_page": PAGES, "theme": ("dark", "light", "system", "tempest"), "card_size": ("small", "normal", "large"),
     "view": ("grid", "list"), "sort": SORTS, "add_status": STATUSES, "anime_provider": ("kitsu", "anilist"),
     "refresh": ("daily", "weekly", "never"), "sync_prefer": ("newest", "local", "remote"), "notify": ("off", "watching", "planned"),
+    "title_look": ("colors", "picture", "off"),
 }
 
 
@@ -54,6 +57,11 @@ def validate(key: str, value: Any) -> Any:
         good = isinstance(value, bool)
     elif key in CHOICES:
         good = value in CHOICES[key]
+    elif key == "app_look":
+        from tempesttrack.services.looks import check_look
+
+        value = None if value is None else check_look(value)
+        good = value is None or value["source"] == "own"
     elif key == "country":
         good = isinstance(value, str) and len(value) == 2 and value.isascii() and value.isalpha()
         value = value.upper() if good else value

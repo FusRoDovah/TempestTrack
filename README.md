@@ -21,6 +21,7 @@ From source, with Python 3.13 or newer: start `TempestTrack.bat`.
 - Characters and voice actors, the cast, and the people who made each title
 - Episode checklists by season, chapter and volume counters, and a list of viewings for movies
 - Add titles from a service or by hand, correct any detail, and use your own covers
+- [Backgrounds](#backgrounds) from the banner, a character or your own picture, with matching colors
 - Your own collections across all categories, next to the watchlist, reading list and favorites
 - Discover: what is popular, new and coming up. Recommendations from your own genres and ratings
 - A dashboard with sections that you switch on, off and arrange
@@ -46,6 +47,21 @@ TV data from TVmaze is licensed under [CC BY-SA 4.0](https://creativecommons.org
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 Without a TMDB key you can still add movies by hand.
+
+## Backgrounds
+
+The page of a title shows its banner in the background, and buttons and highlights take their colors from it. A title without a
+banner shows its cover, blurred. “Settings”, “Appearance”, “Background of title pages” switches the colors or all of it off.
+
+For one title, open “More actions”, “Background”, and choose the banner, a character, a picture of yours (JPG, PNG or WebP) or
+none. You can set how visible, dark and blurred it is, which part stays in view, and which of its colors is used. A click on a
+character on the page of the title leads there too. “Use for the whole app” shows the picture on all pages that have no
+background of their own; “Settings”, “Appearance”, “Background of the app” changes or removes it.
+
+- Which characters there are depends on the service. Kitsu has none for some titles, especially newer ones. With a connected
+  AniList account, TempestTrack also looks there. Otherwise, use a picture of your own.
+- TempestTrack keeps its own copy of your picture, made smaller if it is larger than about 2 MB or 2560 pixels.
+- Text colors are adjusted so that they stay readable. A Tempest theme keeps its other colors.
 
 ## AniList
 
@@ -83,8 +99,8 @@ The app for Android (8 or newer, 64 bit) is the same program with a layout for p
 After that the phone syncs by itself: when you open or leave the app, shortly after changes, every five minutes while it is open,
 and about every hour while it is closed. TempestTrack has to be running on the computer, in the same network.
 
-- Synced are titles with their data, status, progress, history, ratings, notes, dates, favorites and collections. Not synced are
-  settings, accounts, keys, covers you chose yourself and video files.
+- Synced are titles with their data, status, progress, history, ratings, notes, dates, favorites, collections and the
+  backgrounds of titles with your own pictures. Not synced are settings (also the background of the app), accounts, keys, covers you chose yourself and video files.
 - Changes on both sides are put together. If both changed the same thing of a title, the higher progress stays, and otherwise
   the newest change. A title you remove on one side is removed on the other.
 - A safety copy of both libraries is made before the first sync.
@@ -159,7 +175,8 @@ Windows tells you when a new episode or chapter of a title with the status “wa
 On the page “Settings”. You see what a file contains before anything is changed.
 
 - **JSON**: the whole library. Can be restored completely, or only add what is missing. The format is described in
-  [docs/backup-format.md](docs/backup-format.md). Keys, accounts and own cover files are not included.
+  [docs/backup-format.md](docs/backup-format.md). Your own background pictures are included; keys, accounts
+  and own cover files are not.
 - **MyAnimeList**: reads and writes its list files (`.xml`, `.xml.gz`). On MyAnimeList, use its export and import pages.
   There is no live sync with MyAnimeList yet.
 - **CSV**: for spreadsheets, export only.
@@ -172,13 +189,14 @@ Everything is in `%LOCALAPPDATA%\TempestWatch`, still with the former name, so t
 |---|---|
 | `library.db` | The library, an SQLite database |
 | `covers` | Downloaded covers and your own |
+| `looks` | Pictures for backgrounds, downloaded and your own |
 | `backups` | Safety copies, made daily and before every sync, import and update of the database |
 | `videos.json` | Your video folders and the player |
 | `TempestPlayer` | What TempestPlayer and TempestTrack tell each other |
 | `keys.dat` | Keys and accounts, encrypted by Windows for your user account |
 | `tempesttrack.log` | Problems, for bug reports |
 
-TempestTrack has no telemetry. Search words and looked-up titles go to the services above, covers are loaded from them, and list
+TempestTrack has no telemetry. Search words and looked-up titles go to the services above, covers and banners are loaded from them, and list
 entries go to AniList if you connect it. “Settings”, “Privacy” switches all of this off.
 
 For TempestHome, Track keeps `%APPDATA%\Tempest\activity\tempestwatch.json` up to date: what you are watching, and the

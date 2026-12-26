@@ -30,6 +30,7 @@ from tempesttrack.services.backup import Backup
 from tempesttrack.services.covers import Covers
 from tempesttrack.services.library import Library
 from tempesttrack.services.lists import Lists
+from tempesttrack.services.looks import Looks, check_look
 from tempesttrack.services.metadata import Metadata
 from tempesttrack.services.player import Player
 from tempesttrack.services.reading import Reading
@@ -73,7 +74,8 @@ class Api:
         self._library = Library(self._db, self._settings)
         self._lists = Lists(self._db)
         self._stats = Stats(self._db, self._library)
-        self._backup = Backup(self._db, self._library)
+        self._looks = Looks(self._db, self._library, self._settings, folder / "looks")
+        self._backup = Backup(self._db, self._library, self._looks)
         self._videos = Videos(self._db, self._library, folder / "videos.json")
         self._player = Player(self._db, self._library, self._videos, folder / "TempestPlayer")
         self._reading = Reading(self._db, self._library, folder / "TempestRead")
@@ -107,7 +109,7 @@ class Api:
         self._version = 0  # grows when background work changed the library
         self._library.on_change(self._library_changed)
         self._devices = Devices(self._db, self._library, self._settings, self._secrets,
-                                device.name if device else socket.gethostname(), self._other_device_changed)
+                                device.name if device else socket.gethostname(), self._other_device_changed, looks=self._looks)
         self._device_soon = threading.Event()
         self._device_hurry = threading.Event()
         self._round = threading.Lock()
@@ -117,6 +119,7 @@ class Api:
     def _start(self) -> None:
         self._covers.check()
         self._covers.clean()
+        self._looks.clean()
         self._db.daily_snapshot()
         self._metadata.clean_cache()
         threading.Thread(target=self._background, daemon=True, name="background").start()
@@ -431,6 +434,26 @@ class Api:
         else:
             self._covers.set_own(title_id, _decode(data))
         return self._library.details(title_id)
+
+    # Backgrounds
+
+    def look(self, title_id: str) -> dict[str, Any]:
+        """The background of a title: what the user chose, and what is shown."""
+        return self._looks.title(title_id)
+
+    def preview_look(self, title_id: str, look: dict[str, Any]) -> dict[str, Any] | None:
+        return self._looks.shown(title_id, check_look(look))
+
+    def set_look(self, title_id: str, look: dict[str, Any] | None, data: str | None = None) -> dict[str, Any]:
+        """data: an own picture. Without a look, the title gets what every title gets."""
+        return self._looks.set_title(title_id, look, None if data is None else _decode(data))
+
+    def app_look(self) -> dict[str, Any] | None:
+        return self._looks.app()
+
+    def set_app_look(self, look: dict[str, Any] | None, data: str | None = None, title_id: str | None = None) -> dict[str, Any] | None:
+        """title_id: the title whose banner or character the look means."""
+        return self._looks.set_app(look, None if data is None else _decode(data), title_id)
 
     # Search and Discover
 
@@ -778,7 +801,7 @@ class Api:
         def size(folder: Path) -> int:
             return sum(file.stat().st_size for file in folder.glob("*") if file.is_file())
         copies = sorted(self._db.copies_dir.glob("library-*.db"), reverse=True)
-        return {"file": str(self._db.file), "database": sum(file.stat().st_size for file in self._folder.glob("library.db*")), "covers": size(self._covers.folder),
+        return {"file": str(self._db.file), "database": sum(file.stat().st_size for file in self._folder.glob("library.db*")), "covers": size(self._covers.folder) + size(self._looks.folder),
                 "cache": self._metadata.cache_size(), "copies": [{"name": c.name, "size": c.stat().st_size} for c in copies],
                 "removed": len(self._library.removed())}
 

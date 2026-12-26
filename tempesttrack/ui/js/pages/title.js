@@ -5,6 +5,8 @@ import { attempt, backdrop, button, chip, confirm, cover, h, icon, iconButton, l
 import { CATEGORIES, KINDS, ago, day, duration, number, percent, plural, releaseName, score, soon, statusName, statusesOf, total } from '../format.js';
 import { editTitle, findMetadata } from './editor.js';
 import { bar, playButton } from '../parts.js';
+import { chooseLook } from './backdrop.js';
+import { titleLook } from '../look.js';
 import { peoplePanels } from './people.js';
 import { chooseFiles } from './videos.js';
 import { android, play, put, remove, store, update } from '../store.js';
@@ -17,6 +19,7 @@ export function title(view) {
   let whole = false;
   let mine = null; // the card this page has already drawn
   let credits = null;
+  let look = null; // { own, shown }, see services/looks.py
 
   async function refresh() {
     try {
@@ -24,12 +27,22 @@ export function title(view) {
     } catch (problem) {
       view.header('Title', null, button('Back', () => history.back(), { symbol: 'arrow_back' }));
       view.problem(problem);
+      if (view.current()) titleLook(null);
       return;
     }
     mine = store.cards.get(id);
     draw();
+    loadLook();
     if (!credits) loadCredits();
   }
+
+  /** The picture may have to be loaded first, so the page does not wait for it. */
+  async function loadLook() {
+    look = await call('look', { title_id: id }).catch(() => null);
+    if (view.current() && !document.querySelector('dialog.beside')) titleLook(look?.shown ?? null);
+  }
+
+  const background = (role = null) => chooseLook({ item, look, credits: credits || null, role, done: (found) => { look = found; } });
 
   /** Asked once for the page, and quietly: the page is complete without them. */
   async function loadCredits() {
@@ -217,6 +230,7 @@ export function title(view) {
     menu(anchor, [
       ['edit', 'Edit title', () => editTitle(item, refresh)],
       ['add_photo_alternate', 'Use own cover', () => picker.click()],
+      ['palette', 'Background', () => background()],
       item.edited.includes('cover_file') && ['undo', 'Use original cover', async () => { if (await attempt(() => call('set_cover', { title_id: id, data: null }))) await reloadCard(); }],
       item.source !== 'manual' && ['refresh', 'Refresh metadata', async () => { if (await attempt(() => call('refresh', { title_id: id }))) { toast('Metadata is up to date'); await reloadCard(); } }],
       item.kind !== 'manga' && !android() && ['folder_open', 'Choose video files', () => chooseFiles(item)],
@@ -244,7 +258,7 @@ export function title(view) {
     view.content([banner(), h('div', { class: 'columns top' },
       h('div', { class: 'stack wide-gap span-5' }, tracking(), personal()),
       h('div', { class: 'stack wide-gap span-7' }, [checklist, information(), past()].filter(Boolean)),
-      h('div', { class: 'span-12 stack wide-gap' }, peoplePanels(item.kind, credits, draw), related()))]);
+      h('div', { class: 'span-12 stack wide-gap' }, peoplePanels(item.kind, credits, draw, background), related()))]);
   }
 
   view.content(loading());

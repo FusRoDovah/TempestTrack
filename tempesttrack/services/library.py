@@ -124,7 +124,7 @@ class Library:
         row["genres"] = sorted(g for g in genres if g)
         if "volumes" in edits:  # in a card, "volumes" is the progress
             row["total_volumes"] = edits["volumes"]
-        row.update({key: value for key, value in edits.items() if key not in ("volumes", "description")})
+        row.update({key: value for key, value in edits.items() if key not in ("volumes", "description", "look")})
         for key in ("favorite", "rewatching", "has_notes"):
             row[key] = bool(row[key])
         row["category"] = category_of(row["kind"], row.get("format"), row.get("country"), edits.get("category"))
@@ -149,7 +149,7 @@ class Library:
         edits = json.loads(more.pop("edits"))
         card.update(more)
         card["description"] = edits.get("description", card["description"])
-        card["edited"] = sorted(edits)
+        card["edited"] = sorted(edits.keys() - {"look"})
         card["names"] = [r["name"] for r in self._db.rows(
             "SELECT name FROM title_names WHERE title_id = ? ORDER BY name", title_id) if r["name"] != card["name"]]
         card["ids"] = self._db.rows(

@@ -31,7 +31,7 @@ class Themes:
     def current(self) -> dict[str, Any]:
         """The theme Track shows now, with its background art."""
         r = self.store.resolve()
-        return {"theme": r.theme.data, "motif": r.motif_svg, "source": r.source, "reason": r.reason}
+        return {"theme": r.theme.data, "motif": r.motif_svg, "backdrop": r.backdrop_data_url(), "source": r.source, "reason": r.reason}
 
     def overview(self) -> dict[str, Any]:
         """The themes to choose from and Track's own choice (None: it follows the global theme)."""

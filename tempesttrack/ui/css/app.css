@@ -214,3 +214,15 @@ input.unset { opacity: .4; }
 @media (max-width: 1150px) { .cards { --least: 180px; gap: 16px; } #state { padding-left: 12px; padding-right: 12px; } #state .mono { letter-spacing: -.05em; gap: 6px; } }
 .with-play { display: flex; align-items: center; gap: 4px; } .with-play .episode { flex: 1; min-width: 0; width: auto; }
 nav a.sub { padding-left: 34px; font-size: .92em; }
+
+/* Backgrounds, see look.js. The layers are made by the web adapter of tempest-themes, whose own styles Track does not load. */
+#backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t-backdrop, .t-backdrop-img, .t-backdrop-dim { position: absolute; inset: 0; width: 100%; height: 100%; } .t-backdrop { overflow: hidden; } .t-backdrop-dim { background: var(--base); }
+[data-backdrop] :is(.panel, .tile, .card) { background: color-mix(in srgb, var(--card) 88%, transparent); }
+[data-backdrop] :is(.panel, .tile) { backdrop-filter: blur(10px); }
+dialog.beside { margin: 24px 24px auto auto; width: min(480px, calc(100vw - 20px)); } dialog.beside::backdrop { background: none; } dialog.beside .grid-2.keep { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; }
+.face-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--r-md); border: 2px solid transparent; min-width: 0; } .face-pick .cover.face { width: 56px; } .face-pick .one-line { max-width: 100%; }
+.face-pick:hover { background: var(--low); } .face-pick[aria-pressed="true"] { border-color: var(--accent-text); background: var(--active); color: var(--on-active); }
+.face-button { flex: none; border-radius: 50%; } .face-button:hover .face { border-color: var(--accent-text); }
+.swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line-strong); } .swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }

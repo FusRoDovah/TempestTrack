@@ -10,8 +10,11 @@ const initials = (name) => (name ?? '').split(/[\s-]+/).filter(Boolean).slice(0,
 const face = (source, name) => h('span', { class: 'cover thumb face mono' }, initials(name),
   source && h('img', { src: source, alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', onerror: (event) => event.target.remove() }));
 
-/** Panels for the credits of a title, or nothing. `redraw` draws the page again after a choice. */
-export function peoplePanels(kind, credits, redraw) {
+/** A character whose picture can become the background. */
+const pickable = (role, pick) => (pick && role.image ? h('button', { type: 'button', class: 'face-button', title: `Use ${role.name} as background`, 'aria-label': `Use ${role.name} as background`, onclick: () => pick(role) }, face(role.image, role.name)) : face(role.image, role.name));
+
+/** Panels for the credits of a title, or nothing. `redraw` draws the page again after a choice, `pick` gets a character to use as background. */
+export function peoplePanels(kind, credits, redraw, pick = null) {
   if (!credits) return [];
   const { cast, staff } = credits;
   const drawn = (list, part) => (open[part] ? list : list.slice(0, FEW[part]));
@@ -28,7 +31,7 @@ export function peoplePanels(kind, credits, redraw) {
       languages.length > 1 && h('div', { class: 'chips' }, languages.slice(0, 8).map((one) => chip(one, one === chosen, () => { language = one; redraw(); }))),
       h('div', { class: 'grid-2 people' }, drawn(cast, 'cast').map((role) => {
         const voices = role.actors.filter((actor) => actor.language === chosen);
-        return h('div', { class: 'row tight person' }, face(role.image, role.name),
+        return h('div', { class: 'row tight person' }, pickable(role, pick),
           h('span', { class: 'grow' }, h('span', { class: 'title one-line' }, role.name), h('span', { class: `mono one-line ${role.main ? 'accent' : 'faint'}` }, role.main ? 'MAIN' : 'SUPPORTING')),
           h('span', { class: 'grow end' }, h('span', { class: 'title one-line' }, voices.map((actor) => actor.name).join(', ') || '–'), h('span', { class: 'mono faint one-line' }, chosen.toUpperCase())),
           face(voices[0]?.image, voices[0]?.name));
@@ -41,7 +44,7 @@ export function peoplePanels(kind, credits, redraw) {
         ? h('div', { class: 'row tight person' }, face(role.actors[0]?.image ?? role.image, role.actors[0]?.name),
           h('span', { class: 'grow' }, h('span', { class: 'title one-line' }, role.actors.map((actor) => actor.name).join(', ')),
             h('span', { class: 'small soft one-line' }, role.actors.some((actor) => actor.language === 'Voice') ? `voice of ${role.name}` : `as ${role.name}`)))
-        : h('div', { class: 'row tight person' }, face(role.image, role.name), h('span', { class: 'grow' }, h('span', { class: 'title one-line' }, role.name),
+        : h('div', { class: 'row tight person' }, pickable(role, pick), h('span', { class: 'grow' }, h('span', { class: 'title one-line' }, role.name),
           h('span', { class: `mono one-line ${role.main ? 'accent' : 'faint'}` }, role.main ? 'MAIN' : 'SUPPORTING')))))), more(cast, 'cast')));
   }
 

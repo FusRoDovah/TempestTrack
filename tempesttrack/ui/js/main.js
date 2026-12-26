@@ -2,6 +2,7 @@
 
 import { call } from './api.js';
 import { empty, h, icon } from './dom.js';
+import { appLook, drawLook, titleLook } from './look.js';
 import { CATEGORIES, KINDS, number, plural } from './format.js';
 import { cards, changed, load, onChange, reload, store } from './store.js';
 import { dashboard } from './pages/dashboard.js';
@@ -58,7 +59,8 @@ function appearance() {
   root.motion = store.settings.motion ? 'on' : 'off';
   const tempest = wanted === 'tempest';
   document.getElementById('ornaments').hidden = !store.settings.ornaments || tempest;
-  tempestLook(tempest, store.settings.ornaments).then(screen);
+  tempestLook(tempest, store.settings.ornaments).then(screen).then(drawLook);
+  appLook();
 }
 
 /** "#/search?q=a" becomes ["search"] and its values. */
@@ -108,6 +110,7 @@ function show() {
     problem: (problem) => view.content(empty('error', problem.message)),
   };
   main.scrollTop = 0;
+  if (name !== 'title') titleLook(null); // a title keeps the old one until its own is known
   update = PAGES[name](view) ?? null;
 }
 
